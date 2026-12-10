@@ -26,6 +26,24 @@ h2.region { font-size: 1.18rem; margin: 30px 2px 12px; padding-left: 10px; borde
 .b-any { background: #e8edf5; color: #3a5a8c; }
 .b-big { background: #f3e8f7; color: #6d3a86; }
 footer { text-align: center; color: #8a8578; font-size: .8rem; margin-top: 36px; }
+
+:root{--bg:#f6f4ef;--card:#fff;--ink:#2b2b2b;--muted:#6b675f;--line:#e5e0d5;--accent:#b3543f}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--card:#212125;--ink:#e8e5df;--muted:#a19c92;--line:#34343a;--accent:#e08a74}
+ body{background:var(--bg)!important;color:var(--ink)!important}.card{background:var(--card)!important;border-color:var(--line)!important}
+ .card .en,header p,footer,.meta{color:var(--muted)!important}
+ .b-hot{background:#3a221c!important;color:#f0a08c!important}.b-season{background:#1f2e1c!important;color:#9fcf92!important}
+ .b-any{background:#1e2635!important;color:#9fb8e6!important}.b-big{background:#2e2236!important;color:#cfa3e6!important}}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;margin-top:14px;border-bottom:1px solid var(--line)}
+.tools input{width:100%;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:.82rem;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 11px;border-radius:999px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:.8rem}
+.jump a{color:var(--muted);text-decoration:none;border:1px dashed var(--line);border-radius:999px;padding:2px 10px}
+h2.region{scroll-margin-top:150px}
+h2.region .n{font-size:.75rem;font-weight:400;color:var(--muted);margin-left:6px}
+.empty{display:none;color:var(--muted);text-align:center;margin:24px 0}
+@media (max-width:560px){.chips,.jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chip,.jump a{flex:0 0 auto}.chips::-webkit-scrollbar,.jump::-webkit-scrollbar{display:none}}
 </style>
 </head>
 <body>
@@ -34,6 +52,19 @@ footer { text-align: center; color: #8a8578; font-size: .8rem; margin-top: 36px;
 <h1>BC 好玩的地方 · 想去清单</h1>
 <p>刷到、听说的好地方先记下来，以后有空慢慢去。价格和时间是记录当时的口径，出发前要再复核。<br>最后更新：2026-12-08</p>
 </header>
+
+<div class="tools">
+<input id="q" type="search" placeholder="搜地名、活动、关键词（如 桑拿、露营、免费）" autocomplete="off">
+<div class="chips" id="chips">
+<button class="chip on" data-f="all">全部</button>
+<button class="chip" data-f="any">随时可去</button>
+<button class="chip" data-f="season">季节限定</button>
+<button class="chip" data-f="hot">限时价</button>
+<button class="chip" data-f="big">要专门计划</button>
+<button class="chip" data-f="free">免费</button>
+</div>
+<div class="jump" id="jump"></div>
+</div>
 
 <h2 class="region">大温哥华</h2>
 <div class="grid">
@@ -292,7 +323,39 @@ footer { text-align: center; color: #8a8578; font-size: .8rem; margin-top: 36px;
 
 </div>
 
+<p class="empty" id="empty">没有符合的地方，换个关键词试试。</p>
 <footer>新刷到好玩的，发给 muse 就往这页上加。</footer>
 </div>
+<script>
+(function(){
+  var heads=[].slice.call(document.querySelectorAll('h2.region')), q=document.getElementById('q'), F='all', jump=document.getElementById('jump');
+  heads.forEach(function(h,i){ h.id='r'+i; h.insertAdjacentHTML('beforeend','<span class="n"></span>'); });
+  function grid(h){ var g=h.nextElementSibling; while(g && !(g.classList&&g.classList.contains('grid'))) g=g.nextElementSibling; return g; }
+  function test(c){
+    if(F==='all') return true;
+    if(F==='free') return /价格：免费|class="badge b-any">免费/.test(c.innerHTML);
+    return !!c.querySelector('.b-'+F);
+  }
+  function apply(){
+    var k=q.value.trim().toLowerCase(), total=0, links=[];
+    heads.forEach(function(h){
+      var g=grid(h), n=0;
+      [].forEach.call(g.querySelectorAll('.card'),function(c){
+        var ok=test(c)&&(!k||c.textContent.toLowerCase().indexOf(k)>-1);
+        c.style.display=ok?'':'none'; if(ok) n++;
+      });
+      h.style.display=g.style.display=n?'':'none';
+      h.querySelector('.n').textContent=n+' 处'; total+=n;
+      if(n) links.push('<a href="#'+h.id+'">'+h.firstChild.textContent+' '+n+'</a>');
+    });
+    jump.innerHTML=links.join('');
+    document.getElementById('empty').style.display=total?'none':'block';
+  }
+  q.addEventListener('input',apply);
+  [].forEach.call(document.querySelectorAll('.chip'),function(c){c.addEventListener('click',function(){
+    F=c.getAttribute('data-f'); [].forEach.call(document.querySelectorAll('.chip'),function(x){x.classList.toggle('on',x===c);}); apply();});});
+  apply();
+})();
+</script>
 </body>
 </html>

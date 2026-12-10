@@ -99,6 +99,13 @@ h2 .count{font-size:12px;font-weight:500;color:var(--muted);border:1px solid var
 .xlinks a:hover{border-style:solid}
 footer{margin-top:46px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
 .empty{color:var(--muted);font-size:14px;margin:12px 0}
+.qrow{margin:-8px 0 14px}
+.qrow input{width:100%;max-width:520px;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+@media (max-width:560px){
+ .modebar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .modebar::-webkit-scrollbar{display:none}
+ .modebar .mb,.modebar .mbl{flex:0 0 auto;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -110,6 +117,7 @@ footer{margin-top:46px;padding-top:16px;border-top:1px solid var(--line);color:v
 </header>
 
 <div class="modebar" id="modebar"></div>
+<div class="qrow" id="qrow"><input id="q" type="search" autocomplete="off"></div>
 <div id="app"></div>
 
 <footer id="foot"></footer>
@@ -121,6 +129,7 @@ var LANG = 'zh';
 try { var s = localStorage.getItem('lego-lang'); if (s === 'en' || s === 'zh') LANG = s; } catch (e) {}
 var SORT = 'series';
 try { var s2 = localStorage.getItem('lego-sort'); if (s2 === 'series' || s2 === 'num' || s2 === 'price') SORT = s2; } catch (e) {}
+var Q = '';
 var FILT = 'all';
 try { var s3 = localStorage.getItem('lego-filt'); if (s3) FILT = s3; } catch (e) {}
 function t(v){ return Object.prototype.toString.call(v) === '[object Array]' ? (LANG === 'en' ? v[1] : v[0]) : v; }
@@ -143,9 +152,11 @@ var UI = {
  hintNum: ['按套装编号排，查号用。','Ordered by set number — for looking a number up.'],
  hintPrice:['按官方定价从高到低，看钱花在哪。','By official RRP, high to low — where the money goes.'],
  filtEmpty:['这一档现在是空的 —— 换个筛选看看。','Nothing in this filter right now — try another.'],
- xlinkLbl:['另外三份清单', 'The other three lists'],
+ xlinkLbl:['其他清单', 'Other lists'],
+ qNone:['没搜到，换个写法试试（中文、英文、编号都能搜），或者先把上面的筛选点回「全部」。','Nothing found. Try another spelling, or set the filter back to All.'],
+ qPh:['搜编号或名字，如 76435、大礼堂、Hogwarts', 'Search a set number or name, e.g. 76435, Great Hall'],
  xBoard: ['🎲 桌游收藏清单', '🎲 Board Game Collection'],
- xPoke:  ['🃏 宝可梦 TCG 清单', '🃏 Pokémon TCG list'],
+ xPoke:  ['🃏 宝可梦密封收藏清单', '🃏 Pokémon sealed collection'],
  xFigs:  ['🧸 手办收藏清单', '🧸 Figure Collection'],
  bHave:  ['手上有什么', 'What is here'],
  bNotes: ['备注', 'Notes'],
@@ -346,9 +357,13 @@ var FILTS = [
  {k:'sell', lbl:ST.sell.lbl},
  {k:'nope', lbl:ST.nope.lbl}
 ];
+function hay(s){ return [numOf(s), s.name[0], s.name[1], s.tag ? s.tag[0] + ' ' + s.tag[1] : ''].join(' ').toLowerCase(); }
 function filtered(){
- if (FILT === 'all') return SETS.slice();
- return SETS.filter(function(s){ return bucketOf(s) === FILT; });
+ var k = Q.trim().toLowerCase();
+ return SETS.filter(function(s){
+  if (FILT !== 'all' && bucketOf(s) !== FILT) return false;
+  return !k || hay(s).indexOf(k) > -1;
+ });
 }
 function filtTabs(){
  return '<span class="mbl">' + t(UI.filtLbl) + '</span>' + FILTS.map(function(f){
@@ -380,8 +395,7 @@ function tile(s){
 function xlinks(){
  return '<div class="xlinks"><span>' + t(UI.xlinkLbl) + '</span>'
   + '<a href="../boardgames/">' + t(UI.xBoard) + '</a>'
-  + '<a href="../boardgame/pokemon-tcg/宝可梦清单.html">' + t(UI.xPoke) + '</a>'
-  + '<a href="../figures/手办清单.html">' + t(UI.xFigs) + '</a></div>';
+  + '<a href="../pokemon/">' + t(UI.xPoke) + '</a></div>';
 }
 
 function sortSeg(){
@@ -397,7 +411,7 @@ function sortSeg(){
 function renderAll(){
  var list = filtered();
  var h = sortSeg() + xlinks();
- if (!list.length) return h + '<p class="empty">' + t(UI.filtEmpty) + '</p>';
+ if (!list.length) return h + '<p class="empty">' + (Q.trim() ? t(UI.qNone) : t(UI.filtEmpty)) + '</p>';
 
  if (SORT !== 'series'){
   var sorted = list.slice().sort(function(a,b){
@@ -485,6 +499,9 @@ function route(keepScroll){
  document.getElementById('sub').innerHTML = t(UI.updated);
  document.getElementById('foot').innerHTML = t(UI.foot);
 
+ var qin = document.getElementById('q');
+ qin.placeholder = t(UI.qPh);
+ document.getElementById('qrow').style.display = m ? 'none' : '';
  if (m){
   bar.innerHTML = '<a class="mb back" href="#/all">' + t(UI.allback) + '</a>' + langBtn;
   app.innerHTML = renderSet(m[1]);
@@ -504,6 +521,7 @@ function route(keepScroll){
  if (!keepScroll) window.scrollTo(0, 0);
 }
 
+document.getElementById('q').addEventListener('input', function(){ Q = this.value; route(true); });
 window.addEventListener('hashchange', function(){ route(); });
 route(true);
 </script>
